@@ -1,0 +1,9 @@
+{
+  "_comment": "复制本文件为 config.local.json 并改成你本机的实际路径；config.local.json 不进 git。相对路径以本管线目录为基准。",
+  "unityProjectDir": "..\\..\\..\\..\\project\\hg4_unity_project",
+  "targetDir": "..\\..\\..\\..\\table\\localization",
+  "targetFileName": "文本表.xlsx",
+  "unityExe": "",
+  "unityMethod": "GameFramework.TextTableBatchPipeline.BatchUpdateTextTable",
+  "acceptedFileNamePattern": "文本表*.xlsx"
+}

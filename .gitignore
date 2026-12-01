@@ -1,0 +1,20 @@
+# 运行时产物
+logs/
+backups/
+bridge/
+state.json
+
+# 桥接队列与暂存
+local/native-host/queue/
+local/native-host/staging/
+local/native-host/failed/
+
+# 管线本机配置（每个人不同，不进 git）
+pipelines/*/config.local.json
+
+# 编辑器 / 系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp

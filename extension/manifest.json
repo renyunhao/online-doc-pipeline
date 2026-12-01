@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "在线文档生产线",
+  "version": "1.0.0",
+  "description": "在线文档（金山文档 / 腾讯文档）导出后自动执行你选定的本机脚本：搬运、校验、构建、回滚都可以，脚本放在 pipelines 目录里按规范描述即可。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw3MgNidBsH7KeLsQ1nPw+QiQ6n0nX2uh2mL7sz65+OL1o1FE8zpheZJrta/f4xl9u3moay3cF5p8rTFzQi34rsF6hHKZ7mVtlO/oVIf06NhrxuKThUtoY/ZS/d706YCOO23Vm04/fUdzZiPTOfkNEOnzKdPL/ZxtQ+LsUZ5RGFD+WHRuCyv+yD1n4B8Wi8PL+AF1tuyHGvce6U4JIhEuoPHehL9bx6TFcoApmDbu99SgNNdpWkx09Z9FNr8wW7P4EpBAXkccip5ca+4KFXVAnIAT+iaOLqJcD8ig37C9mwRIEpiN/n64iEa8ngOkJ8SlQ03YNrY/eQoMWIFJxj6lBQIDAQAB",
+  "permissions": ["downloads", "storage", "tabs", "sidePanel", "webRequest", "scripting", "alarms", "nativeMessaging", "notifications"],
+  "host_permissions": ["https://www.kdocs.cn/*", "https://*.kdocs.cn/*", "https://docs.qq.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "在线文档生产线（侧边栏）",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": ["https://www.kdocs.cn/*", "https://*.kdocs.cn/*", "https://docs.qq.com/*"],
+      "js": ["platforms.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

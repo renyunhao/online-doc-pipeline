@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+  <header>
+    <h1>在线文档生产线 · 设置</h1>
+  </header>
+
+  <section class="card">
+    <div class="label">本机自动管线（下载完成即导表）</div>
+    <label>
+      <input id="autoPipeline" type="checkbox">
+      下载完成 / 写盘成功后自动触发本机管线（关掉就只能手动跑 -Once）
+    </label>
+    <div id="bridgeInfo" class="value">读取中…</div>
+    <pre id="bridgeInstallCommand" class="fields"></pre>
+    <div class="actions">
+      <button id="btnProbeBridge" class="secondary">检测本机桥接</button>
+      <button id="btnCopyBridgeInstall" class="secondary">复制安装命令</button>
+      <button id="btnRefreshPipeline" class="secondary">刷新导表结果</button>
+    </div>
+    <p class="hint">
+      首次使用只需双击一次 <code>local\Install-NativeHost.cmd</code>（或执行下面这条命令），然后重启浏览器。
+      之后在文档页点「文件 → 下载 → 导出为 Excel」，搬运 / 备份 / 覆盖 / Unity 导表 / 失败回滚全自动，
+      <b>不需要常驻监听进程，也不需要登录自启计划任务</b>。
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="label">保存方式</div>
+    <label class="radio">
+      <input type="radio" name="saveMode" value="fileSystem">
+      <span>直接写入本地目录（File System Access，可写任意绝对路径）</span>
+    </label>
+    <label class="radio">
+      <input type="radio" name="saveMode" value="browserDownload">
+      <span>下载到浏览器默认下载目录（旧方式）</span>
+    </label>
+
+    <div id="dirInfo" class="value">目录状态读取中…</div>
+    <div class="actions">
+      <button id="btnPickDir" class="primary">选择保存目录</button>
+      <button id="btnGrantDir" class="secondary">重新授权</button>
+      <button id="btnTestWrite" class="secondary">写测试文件</button>
+      <button id="btnClearDir" class="secondary">清除目录授权</button>
+    </div>
+    <p class="hint">
+      浏览器出于安全只会暴露目录名，不暴露完整路径；完整路径填在下面的「期望目录」里做对照。
+      推荐直接选 <code>C:\Project\HG4\table\localization</code>：扩展只往该目录的
+      <code>.incoming\</code> 子目录写文件，写完后由本机桥接自动备份旧表、覆盖并导表，
+      Unity 失败会自动回滚。
+      <br>
+      Chrome 没有实现 <code>requestPermission()</code>，所以「重新授权」= 重新选一次目录（会停在上次的位置）；
+      三个按钮都会在点击里完成授权，不需要额外的浏览器设置。
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="label">浏览器默认下载目录（B 路径兜底用）</div>
+    <div id="downloadDirInfo" class="value">未探测</div>
+    <input id="downloadDir" type="hidden">
+    <div class="actions">
+      <button id="btnProbeDownloadDir" class="secondary">探测默认下载目录</button>
+      <button id="btnCopyDownloadDir" class="secondary">复制路径</button>
+    </div>
+    <p class="hint">
+      默认路径下文件会落在这里，扩展在下载完成时把绝对路径交给本机桥接自动搬运导表。
+      浏览器不会主动告诉扩展完整路径，只有探测（真下载一个探针文件）后才拿得到；
+      桥接没装时可用侧边栏的「复制手动兜底命令」执行所选管线。
+    </p>
+  </section>
+
+  <section class="card checkbox">
+    <label>
+      <input id="interceptDownloads" type="checkbox">
+      允许 A 路径（拦截页面下载并重新取字节）；关掉则只走默认下载目录 + -FromDownloads（B 路径）
+    </label>
+    <div class="field">
+      <span>取字节策略</span>
+      <select id="interceptPolicy">
+        <option value="downloads-fallback">放行原始下载（B 路径，默认，最稳）</option>
+        <option value="intercept-first">拦截后重新取字节（A 路径，实验）</option>
+      </select>
+    </div>
+    <div class="field">
+      <span>取消时机（仅 A 路径）</span>
+      <select id="cancelTiming">
+        <option value="before">先取消再取（旧行为）</option>
+        <option value="after">先取成功后取消（验证 cancel 是否毁掉对象）</option>
+      </select>
+    </div>
+    <label>
+      <input id="repeatFetchCheck" type="checkbox">
+      取成功后对同一 URL 再取一次（判断链接是否一次性，会多下一次）
+    </label>
+    <p class="hint">
+      当前 在线文档导出端点对重复取字节不稳定（实测 <code>ERR_CONNECTION_CLOSED</code>），所以默认是 B 路径。
+      要实验 A 路径，把「取字节策略」切到「拦截后重新取字节」。
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="label">要拦截的文档 id（只处理这个文档的导出，防止写错表）</div>
+    <input id="docId" type="text" placeholder="copqLTOII5gZ">
+    <p class="hint">
+      从文档链接取最后一段：金山文档 <code>https://www.kdocs.cn/l/&lt;id&gt;</code>、
+      腾讯文档 <code>https://docs.qq.com/sheet/&lt;id&gt;</code>。仅 A 路径需要。
+      只有 A 路径（拦截后重新取字节）会用它，B 路径不看这个。
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="label">保存到目录下的文件名</div>
+    <input id="fileName" type="text" placeholder="可选，例如 out.xlsx">
+    <p class="hint">
+      只填文件名（留空则由管线决定），不能带子目录。File System Access 模式下实际写到
+      所选目录的 <code>.incoming\<文件名></code>，写完由本机桥接自动取走并落成正式表。
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="label">期望目录（完整路径，仅用于核对/显示）</div>
+    <input id="expectedDir" type="text" placeholder="C:\Project\HG4\table\localization">
+    <p class="hint">浏览器记不住完整路径，只能靠你手动对照；它是给人看的，不参与写盘。</p>
+  </section>
+
+  <section class="card">
+    <div class="label">导出直链（可选，实验性）</div>
+    <input id="downloadUrlTemplate" type="text" placeholder="https://www.kdocs.cn/...（可用 {docId} 占位）">
+    <p class="hint">
+      留空 = 走页面里的「下载/导出」按钮（最稳，两个平台都支持）。填了 = 扩展在页面内同源请求这个地址，
+      目前只有金山文档验证过；接口没有公开文档，需要 F12 抓一次；带动态签名/CSRF 头时这里会失败并自动退化为页面下载。
+    </p>
+  </section>
+
+  <section class="card checkbox">
+    <label>
+      <input id="silent" type="checkbox">
+      静默下载（仅旧方式 browserDownload 生效，不弹「另存为」）
+    </label>
+  </section>
+
+  <div class="actions">
+    <button id="btnSave" class="primary">保存设置</button>
+    <button id="btnProbe" class="secondary">检测浏览器默认下载目录</button>
+    <button id="btnDefaults" class="secondary">恢复默认</button>
+  </div>
+
+  <div id="status" class="log"></div>
+
+  <script src="fs-store.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

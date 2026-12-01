@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="sidepanel">
+  <header>
+    <h1>在线文档生产线</h1>
+    <span class="tag">金山文档 / 腾讯文档</span>
+  </header>
+
+  <div id="panelNotice" class="notice" hidden></div>
+
+  <!-- 核心：当前文档 + 这份文档要执行的管线 -->
+  <section class="card">
+    <div class="label">
+      当前文档
+      <button id="btnRefreshDoc" class="mini">刷新</button>
+    </div>
+    <div id="docTitle" class="value">识别中…</div>
+    <div id="docMeta" class="meta"></div>
+
+    <div class="field">
+      <span>下载后执行</span>
+      <select id="pipelineSelect"></select>
+      <button id="btnReloadPipelines" class="mini">刷新列表</button>
+    </div>
+    <div id="pipelineInfo" class="meta">正在读取管线列表…</div>
+  </section>
+
+  <!-- 核心：生产线状态 -->
+  <section class="card">
+    <div class="label">
+      生产线状态
+      <button id="btnProbeBridge" class="mini">检测本机桥接</button>
+      <button id="btnRefreshPipeline" class="mini">刷新导表结果</button>
+    </div>
+    <div id="bridgeSummary" class="value">读取中…</div>
+    <div id="itemSummary" class="meta">还没有捕获到下载项</div>
+    <div id="downloadEventSummary" class="meta">还没有下载完成事件</div>
+    <div class="meta">下载项与导表结果是全局「最近一次」；生产线串行，同一时间只处理一个文档。</div>
+  </section>
+
+  <div class="actions">
+    <button id="btnDownload" class="primary">下载当前文档</button>
+    <button id="btnHighlight" class="secondary">高亮下载入口</button>
+  </div>
+
+  <!-- 调试、测试、配置统一收进这里 -->
+  <details id="advanced">
+    <summary>调试与配置（展开）</summary>
+
+    <section class="card">
+      <div class="label">
+        一键体检
+        <button id="btnDiagnose" class="mini">开始体检</button>
+      </div>
+      <div id="diagnoseSummary" class="value">导出后管线没动静时点这里：逐项检查并指出第一个断点</div>
+      <div class="actions">
+        <button id="btnCopyDiagnose" class="secondary">复制体检报告</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label">
+        下载项与事件
+        <button id="btnCopyItem" class="mini">复制原始字段</button>
+        <button id="btnEraseDownload" class="mini">清理记录</button>
+      </div>
+      <div class="actions wrap">
+        <button id="btnRetryWriter" class="secondary">打开写入页并重试</button>
+        <button id="btnWriter" class="secondary">打开写入页</button>
+      </div>
+      <div id="downloadNextBox" hidden>
+        <div class="meta">手动兜底命令（正常不需要执行，可复制）：</div>
+        <div class="actions">
+          <button id="btnCopyNextCommand" class="secondary">复制命令</button>
+        </div>
+      </div>
+      <p class="hint" id="downloadMoveHint">
+        下载完成会由本机桥接自动接管；1 分钟后还会复查文件是否已离开下载目录。
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="label">桥接安装（仅首次需要）</div>
+      <div id="bridgeInstallBox">
+        <div class="meta">一次性安装命令，也可以直接双击 <code>local\Install-NativeHost.cmd</code>：</div>
+        <div class="actions">
+          <button id="btnCopyInstall" class="secondary">复制安装命令</button>
+          <button id="btnCopyFallback" class="secondary">复制手动兜底命令</button>
+        </div>
+      </div>
+      <p class="hint" id="bridgeModel">
+        下载完成后扩展会唤起本机一次性管线：搬运 → 备份 → 覆盖 → 导表 → 失败回滚。
+        不需要常驻监听进程。
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="label">常规配置</div>
+      <label class="radio">
+        <input type="radio" name="saveMode" value="fileSystem">
+        <span>直接写入本地目录（File System Access）</span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="saveMode" value="browserDownload">
+        <span>下载到浏览器默认下载目录（旧方式）</span>
+      </label>
+      <div id="dirInfo" class="value">目录状态读取中…</div>
+      <div class="actions wrap">
+        <button id="btnPickDir" class="secondary">选择保存目录</button>
+        <button id="btnGrantDir" class="secondary">重新授权</button>
+        <button id="btnTestWrite" class="secondary">写测试文件</button>
+        <button id="btnClearDir" class="secondary">清除授权</button>
+      </div>
+      <div id="downloadDirInfo" class="meta">未探测</div>
+      <input id="downloadDir" type="hidden">
+      <div class="actions">
+        <button id="btnProbeDir" class="secondary">探测下载目录</button>
+        <button id="btnCopyDir" class="secondary">复制路径</button>
+      </div>
+      <label class="checkbox">
+        <input id="interceptDownloads" type="checkbox">
+        允许 A 路径（拦截页面下载并重新取字节）
+      </label>
+      <div class="field">
+        <span>取字节策略</span>
+        <select id="interceptPolicy">
+          <option value="downloads-fallback">放行原始下载（B 路径，默认，最稳）</option>
+          <option value="intercept-first">拦截后重新取字节（A 路径，实验）</option>
+        </select>
+      </div>
+      <div class="field">
+        <span>取消时机（仅 A 路径）</span>
+        <select id="cancelTiming">
+          <option value="before">先取消再取（旧行为）</option>
+          <option value="after">先取成功后取消</option>
+        </select>
+      </div>
+      <label class="checkbox">
+        <input id="repeatFetchCheck" type="checkbox">
+        取成功后对同一 URL 再取一次（会多下一次）
+      </label>
+      <div class="field">
+        <span>文档 id（A 路径）</span>
+        <input id="docId" type="text" placeholder="copqLTOII5gZ">
+      </div>
+      <div class="field">
+        <span>文件名（旧规则兜底）</span>
+        <input id="fileName" type="text" placeholder="可选，例如 out.xlsx">
+      </div>
+      <div class="actions">
+        <button id="btnSaveOptions" class="primary">保存设置</button>
+        <button id="btnOptions" class="secondary">完整设置页</button>
+      </div>
+      <p class="hint" id="fetchPathHint">
+        默认走 B 路径：不取消页面自己的下载，文件落到默认下载目录后由本机桥接接管。
+      </p>
+    </section>
+
+    <!-- 唯一的日志区块：所有调试详情由 debugOutlets 观察器汇入这里 -->
+    <section class="card">
+      <div class="label">
+        执行日志
+        <button id="btnClearLog" class="mini">清空</button>
+      </div>
+      <div id="status" class="log"></div>
+    </section>
+  </details>
+
+  <!-- JS 仍在写这些节点；内容统一镜像到 #status，界面上不再单独显示 -->
+  <div id="debugOutlets" hidden>
+    <pre id="diagnoseDetail"></pre>
+    <pre id="itemFields"></pre>
+    <pre id="downloadEventDetail"></pre>
+    <pre id="downloadNextCommand"></pre>
+    <pre id="bridgeInstallCommand"></pre>
+    <pre id="bridgeDetail"></pre>
+    <div id="downloads" class="list"></div>
+  </div>
+
+  <script src="platforms.js"></script>
+  <script src="fs-store.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

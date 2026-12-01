@@ -1,0 +1,9 @@
+{
+    "name":  "com.ryh.online_doc_pipeline",
+    "description":  "在线文档生产线 文本表自动导表桥接（下载完成即触发一次本机管线）",
+    "path":  "C:\\Project\\HG4\\pipeline\\online-doc-pipeline\\local\\native-host\\doc-native-host.cmd",
+    "type":  "stdio",
+    "allowed_origins":  [
+                            "chrome-extension://jnfcbiapoinbmdlmpnamlbbnjpgpbaec/"
+                        ]
+}

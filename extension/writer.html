@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+  <header>
+    <h1>写入本地目录</h1>
+    <span class="tag">在线文档生产线</span>
+  </header>
+
+  <section class="card">
+    <div class="label">待写入任务</div>
+    <div id="jobInfo" class="value">等待任务…</div>
+  </section>
+
+  <section class="card">
+    <div class="label">保存目录</div>
+    <div id="dirInfo" class="value">未选择</div>
+    <div class="actions">
+      <button id="btnPick" class="primary">选择保存目录</button>
+      <button id="btnTest" class="secondary">写测试文件</button>
+    </div>
+    <p class="hint">
+      浏览器只暴露目录名，不暴露完整路径；完整路径请记在设置页的「期望目录」里做对照。
+      Chrome 没有实现 requestPermission，权限失效时只能<b>重新选一次目录</b>（会记住上次的位置）。
+      需要授权时按钮会变成「点击授权并写入」，点一下即可，不要关掉本页。
+    </p>
+  </section>
+
+  <div id="status" class="log"></div>
+
+  <script src="fs-store.js"></script>
+  <script src="job-store.js"></script>
+  <script src="writer.js"></script>
+</body>
+</html>
